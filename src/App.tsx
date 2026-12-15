@@ -1,5 +1,5 @@
 
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   Activity,
   UploadCloud,
@@ -18,12 +18,15 @@ import './App.css'
 import VideoPlayer from './components/VideoPlayer'
 import { analyzeVideo } from './engine/poseEngine'
 import type { PoseAnalysis } from './types/pose'
+import { buildReport } from './engine/report'
+import type { Handedness } from './engine/posture'
 
 function App() {
   const fileInput = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [angle, setAngle] = useState('face-on')
-  const [hand, setHand] = useState('right')
+  const [hand, setHand] =
+    useState<Handedness>('right')
   const videoRef = useRef<HTMLVideoElement>(null)
 
 const [analysis, setAnalysis] =
@@ -32,15 +35,88 @@ const [analysis, setAnalysis] =
 const [analyzing, setAnalyzing] = useState(false)
 const [progress, setProgress] = useState(0)
 const [analysisError, setAnalysisError] = useState('')
+const [aspectRatio, setAspectRatio] = useState(1)
 
-  const metrics = [
-    { name: 'Swing tempo', unit: 'Ratio', icon: Timer },
-    { name: 'Shoulder rotation', unit: 'Degrees', icon: RotateCcw },
-    { name: 'Hip rotation', unit: 'Degrees', icon: Activity },
-    { name: 'Spine angle', unit: 'Degrees', icon: TrendingUp },
-    { name: 'Head displacement', unit: 'Normalized distance', icon: Crosshair },
-    { name: 'Lead arm angle', unit: 'Degrees', icon: Target }
-  ]
+const report = useMemo(() => {
+  if (!analysis) return null
+
+  return buildReport(
+    analysis,
+    hand,
+    aspectRatio
+  )
+}, [analysis, hand, aspectRatio])
+
+  
+const metrics = [
+  {
+    name: 'Swing tempo',
+    unit: 'Backswing / downswing',
+    description: 'Requires phase detection',
+    icon: Timer
+  },
+  {
+    name: 'Shoulder rotation',
+    unit: 'Maximum absolute turn',
+    description: 'Relative to initial position',
+    icon: RotateCcw
+  },
+  {
+    name: 'Hip rotation',
+    unit: 'Maximum absolute turn',
+    description: 'Relative to initial position',
+    icon: Activity
+  },
+  {
+    name: 'Hip–shoulder separation',
+    unit: 'Maximum separation change',
+    description: 'Estimated X-factor change',
+    icon: RotateCcw
+  },
+  {
+    name: 'Spine angle',
+    unit: 'Initial torso inclination',
+    description: 'Relative to camera vertical',
+    icon: TrendingUp
+  },
+  {
+    name: 'Head displacement',
+    unit: 'Maximum normalized movement',
+    description: 'Percentage of initial torso length',
+    icon: Crosshair
+  },
+  {
+    name: 'Lead arm angle',
+    unit: 'Minimum elbow angle',
+    description: 'Across the recording',
+    icon: Target
+  },
+  {
+    name: 'Lead knee flexion',
+    unit: 'Maximum flexion',
+    description: 'Across the recording',
+    icon: Activity
+  },
+  {
+    name: 'Trail knee flexion',
+    unit: 'Maximum flexion',
+    description: 'Across the recording',
+    icon: Activity
+  },
+  {
+    name: 'Peak hip speed',
+    unit: 'Angular speed',
+    description: 'Smoothed estimate',
+    icon: TrendingUp
+  },
+  {
+    name: 'Peak shoulder speed',
+    unit: 'Angular speed',
+    description: 'Smoothed estimate',
+    icon: TrendingUp
+  }
+]
+
 
   const phases = [
     'Address',
@@ -64,17 +140,31 @@ const [analysisError, setAnalysisError] = useState('')
   }
 
 }
+
 async function handleAnalyze() {
-  if (!videoRef.current || analyzing) return
+
+  const video = videoRef.current
+
+  if (!video || analyzing) return
+
+  if (!video.videoWidth || !video.videoHeight) {
+    setAnalysisError('Video is not ready.')
+    return
+  }
 
   setAnalyzing(true)
   setProgress(0)
   setAnalysis(null)
   setAnalysisError('')
 
+  setAspectRatio(
+    video.videoWidth / video.videoHeight
+  )
+
   try {
+
     const result = await analyzeVideo(
-      videoRef.current,
+      video,
       setProgress
     )
 
@@ -83,6 +173,7 @@ async function handleAnalyze() {
     console.log('Pose analysis:', result)
 
   } catch (error) {
+
     setAnalysisError(
       error instanceof Error
         ? error.message
@@ -90,9 +181,12 @@ async function handleAnalyze() {
     )
 
   } finally {
+
     setAnalyzing(false)
   }
 }
+
+
   return (
     <div className="app">
 
@@ -319,7 +413,7 @@ async function handleAnalyze() {
         <section className="section">
           <div className="section-heading">
             <h2>Biomechanical metrics</h2>
-            <span>6 measurements</span>
+            <span>{metrics.length} metrics</span>
           </div>
 
           <div className="metrics-grid">
@@ -330,9 +424,19 @@ async function handleAnalyze() {
                   <metric.icon size={19} />
                 </div>
 
-                <div className="metric-value">—</div>
+                <div className="metric-value">
+                  {report?.values[metric.name] ?? '—'}
+                </div>
                 <div className="metric-unit">{metric.unit}</div>
-                <div className="metric-footer">Awaiting analysis</div>
+                <div className="metric-footer">
+                  {!report
+                    ? 'Awaiting analysis'
+                    : metric.name === 'Swing tempo'
+                      ? 'Coming in Phase 6'
+                      : report.values[metric.name] === '—'
+                        ? 'Insufficient tracking data'
+                        : metric.description}
+                  </div>
               </div>
             ))}
           </div>
