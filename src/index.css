@@ -1,0 +1,62 @@
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+:root {
+  font-family: 'DM Sans', sans-serif;
+  color: #f4f5f2;
+  background: #101210;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+
+  --background: #101210;
+  --surface: #191c19;
+  --surface-hover: #222622;
+  --border: #2c322c;
+  --accent: #c8f55a;
+  --text: #f4f5f2;
+  --muted: #929b92;
+  --success: #65d78a;
+  --warning: #f3bd64;
+  --danger: #ed7070;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+h1, h2, h3, h4 {
+  font-family: 'Space Grotesk', sans-serif;
+  margin: 0;
+}
+
+button, input, select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button, a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--background);
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #353d35;
+  border-radius: 8px;
+}

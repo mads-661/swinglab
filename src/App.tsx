@@ -1,0 +1,294 @@
+
+import { useRef, useState } from 'react'
+import {
+  Activity,
+  UploadCloud,
+  Video,
+  Target,
+  Timer,
+  RotateCcw,
+  TrendingUp,
+  ShieldCheck,
+  Crosshair,
+  LayoutDashboard,
+  Settings,
+  History
+} from 'lucide-react'
+import './App.css'
+import VideoPlayer from './components/VideoPlayer'
+
+function App() {
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [file, setFile] = useState<File | null>(null)
+  const [angle, setAngle] = useState('face-on')
+  const [hand, setHand] = useState('right')
+
+  const metrics = [
+    { name: 'Swing tempo', unit: 'Ratio', icon: Timer },
+    { name: 'Shoulder rotation', unit: 'Degrees', icon: RotateCcw },
+    { name: 'Hip rotation', unit: 'Degrees', icon: Activity },
+    { name: 'Spine angle', unit: 'Degrees', icon: TrendingUp },
+    { name: 'Head displacement', unit: 'Normalized distance', icon: Crosshair },
+    { name: 'Lead arm angle', unit: 'Degrees', icon: Target }
+  ]
+
+  const phases = [
+    'Address',
+    'Takeaway',
+    'Backswing',
+    'Top',
+    'Downswing',
+    'Impact',
+    'Follow-through',
+    'Finish'
+  ]
+
+  function selectFile(selected?: File) {
+    if (selected && selected.type.startsWith('video/')) {
+      setFile(selected)
+    }
+  }
+
+  return (
+    <div className="app">
+
+      <aside className="sidebar">
+        <div className="brand">
+          <Activity size={30} />
+          <span>SWINGLAB<span className="accent">.</span></span>
+        </div>
+
+        <div className="brand-subtitle">
+          PERFORMANCE STUDIO
+        </div>
+
+        <div className="nav-label">WORKSPACE</div>
+
+        <nav>
+          <button className="nav-item active">
+            <LayoutDashboard size={19} />
+            Swing analysis
+          </button>
+
+          <button className="nav-item" disabled>
+            <History size={19} />
+            Swing history
+          </button>
+
+          <button className="nav-item" disabled>
+            <TrendingUp size={19} />
+            Progress
+          </button>
+
+          <button className="nav-item" disabled>
+            <Settings size={19} />
+            Settings
+          </button>
+        </nav>
+
+        <div className="privacy">
+          <ShieldCheck size={20} />
+          <div>
+            <strong>Private by design</strong>
+            <p>Videos stay on your device.</p>
+          </div>
+        </div>
+      </aside>
+
+      <main className="main">
+
+        <header className="page-header">
+          <div>
+            <div className="eyebrow">PERFORMANCE / ANALYSIS</div>
+            <h1>Swing analysis</h1>
+            <p>Understand your mechanics. Refine your movement.</p>
+          </div>
+
+          <div className="status">
+            <span className="status-dot"></span>
+            Studio ready
+          </div>
+        </header>
+
+        <div className="workspace">
+
+          <section className="panel video-panel">
+            <div className="panel-heading">
+              <div>
+                <h2>Swing footage</h2>
+                <p>Import a recording to begin.</p>
+              </div>
+              <Video size={22} />
+            </div>
+
+            <div
+              className="upload-area"
+              onDragOver={event => event.preventDefault()}
+              onDrop={event => {
+                event.preventDefault()
+                selectFile(event.dataTransfer.files[0])
+              }}
+            >
+              <UploadCloud size={48} />
+
+              <h3>{file ? file.name : 'Upload your swing'}</h3>
+
+              <p>
+                {file
+                  ? `${(file.size / 1024 / 1024).toFixed(1)} MB`
+                  : 'Drag and drop a video or browse your files'}
+              </p>
+
+              <input
+                ref={fileInput}
+                type="file"
+                accept="video/*"
+                hidden
+                onChange={event =>
+                  selectFile(event.target.files?.[0])
+                }
+              />
+
+              <button
+                className="primary-button"
+                onClick={() => fileInput.current?.click()}
+              >
+                {file ? 'Replace video' : 'Select video'}
+              </button>
+
+                            <small>MP4, MOV or WebM</small>
+            </div>
+
+            {file && (
+              <VideoPlayer
+                key={`${file.name}-${file.size}-${file.lastModified}`}
+                file={file}
+              />
+            )}
+
+          </section>
+          <section className="panel configuration-panel">
+            <h2>Analysis settings</h2>
+            <p>Configure your recording.</p>
+
+            <label>Camera angle</label>
+
+            <div className="option-group">
+              <button
+                className={angle === 'face-on' ? 'selected' : ''}
+                onClick={() => setAngle('face-on')}
+              >
+                Face-on
+              </button>
+
+              <button
+                className={angle === 'down-the-line' ? 'selected' : ''}
+                onClick={() => setAngle('down-the-line')}
+              >
+                Down the line
+              </button>
+            </div>
+
+            <label>Handedness</label>
+
+            <div className="option-group">
+              <button
+                className={hand === 'right' ? 'selected' : ''}
+                onClick={() => setHand('right')}
+              >
+                Right
+              </button>
+
+              <button
+                className={hand === 'left' ? 'selected' : ''}
+                onClick={() => setHand('left')}
+              >
+                Left
+              </button>
+            </div>
+
+            <div className="recording-tip">
+              <strong>Recording guidance</strong>
+              <p>
+                Keep your entire body and club in frame.
+                Use a stationary camera and good lighting.
+              </p>
+              <p>60 FPS or higher is recommended.</p>
+            </div>
+
+            <button className="primary-button full" disabled>
+              <Activity size={18} />
+              Analyze swing
+            </button>
+
+            <small>Analysis engine not yet connected</small>
+          </section>
+
+        </div>
+
+        <section className="section">
+          <div className="section-heading">
+            <h2>Biomechanical metrics</h2>
+            <span>6 measurements</span>
+          </div>
+
+          <div className="metrics-grid">
+            {metrics.map(metric => (
+              <div className="panel metric-card" key={metric.name}>
+                <div className="metric-heading">
+                  <span>{metric.name}</span>
+                  <metric.icon size={19} />
+                </div>
+
+                <div className="metric-value">—</div>
+                <div className="metric-unit">{metric.unit}</div>
+                <div className="metric-footer">Awaiting analysis</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="panel phase-panel">
+          <div className="section-heading">
+            <h2>Swing sequence</h2>
+            <span>8 phases</span>
+          </div>
+
+          <div className="phase-grid">
+            {phases.map((phase, index) => (
+              <div className="phase-item" key={phase}>
+                <div className="phase-number">
+                  {String(index + 1).padStart(2, '0')}
+                </div>
+                <div>{phase}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="panel coaching-panel">
+          <div className="panel-heading">
+            <div>
+              <h2>Coaching insights</h2>
+              <p>Personalized recommendations and corrective drills.</p>
+            </div>
+            <Target size={24} />
+          </div>
+
+          <div className="empty-state">
+            <Activity size={32} />
+            <h3>No analysis yet</h3>
+            <p>Your coaching report will appear here.</p>
+          </div>
+        </section>
+
+        <footer>
+          SWINGLAB / BIOMECHANICAL PERFORMANCE ANALYSIS
+        </footer>
+
+      </main>
+    </div>
+  )
+}
+
+export default App
