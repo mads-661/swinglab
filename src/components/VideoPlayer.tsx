@@ -1,5 +1,8 @@
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { RefObject } from 'react'
+import type { PoseAnalysis } from '../types/pose'
+import PoseOverlay from './PoseOverlay'
 import {
   Camera,
   ChevronLeft,
@@ -9,10 +12,17 @@ import {
 
 interface VideoPlayerProps {
   file: File
+  videoRef: RefObject<HTMLVideoElement | null>
+  analysis: PoseAnalysis | null
 }
 
-export default function VideoPlayer({ file }: VideoPlayerProps) {
-  const videoRef = useRef<HTMLVideoElement>(null)
+export default function VideoPlayer({
+  file,
+  videoRef,
+  analysis
+}: VideoPlayerProps) {
+
+  const [showSkeleton, setShowSkeleton] = useState(true)
 
   const [duration, setDuration] = useState(0)
   const [currentTime, setCurrentTime] = useState(0)
@@ -23,6 +33,33 @@ export default function VideoPlayer({ file }: VideoPlayerProps) {
   const [error, setError] = useState('')
   const [snapshot, setSnapshot] = useState('')
   const [snapshotTime, setSnapshotTime] = useState(0)
+  useEffect(() => {
+  if (!analysis) return
+
+  let animationId = 0
+
+  function update() {
+    if (videoRef.current) {
+      setCurrentTime(videoRef.current.currentTime)
+    }
+
+    animationId = requestAnimationFrame(update)
+  }
+
+  animationId = requestAnimationFrame(update)
+
+  return () => cancelAnimationFrame(animationId)
+}, [analysis, videoRef])
+
+const activeFrame = analysis?.frames[
+  Math.min(
+    analysis.frames.length - 1,
+    Math.max(
+      0,
+      Math.round(currentTime * analysis.sampleRate)
+    )
+  )
+]
 
   useEffect(() => {
     const video = videoRef.current
@@ -37,7 +74,7 @@ export default function VideoPlayer({ file }: VideoPlayerProps) {
       video.load()
       URL.revokeObjectURL(url)
     }
-  }, [file])
+  }, [file, videoRef])
 
   function readMetadata() {
     const video = videoRef.current
@@ -138,7 +175,14 @@ export default function VideoPlayer({ file }: VideoPlayerProps) {
               'This video could not be decoded. Try an H.264 MP4 file.'
             )
           }}
-        />
+        /> 
+        {showSkeleton && activeFrame && (
+  <PoseOverlay
+    frame={activeFrame}
+    width={width}
+    height={height}
+  />
+)}
       </div>
 
       {error && (
@@ -179,6 +223,15 @@ export default function VideoPlayer({ file }: VideoPlayerProps) {
       />
 
       <div className="video-toolbar">
+        {analysis && (
+  <button
+    className={showSkeleton ? 'toggle-active' : ''}
+    aria-pressed={showSkeleton}
+    onClick={() => setShowSkeleton(!showSkeleton)}
+  >
+    Skeleton {showSkeleton ? 'ON' : 'OFF'}
+  </button>
+)}
 
         <button
           title="Step backward"

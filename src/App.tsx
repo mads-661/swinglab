@@ -16,12 +16,22 @@ import {
 } from 'lucide-react'
 import './App.css'
 import VideoPlayer from './components/VideoPlayer'
+import { analyzeVideo } from './engine/poseEngine'
+import type { PoseAnalysis } from './types/pose'
 
 function App() {
   const fileInput = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [angle, setAngle] = useState('face-on')
   const [hand, setHand] = useState('right')
+  const videoRef = useRef<HTMLVideoElement>(null)
+
+const [analysis, setAnalysis] =
+  useState<PoseAnalysis | null>(null)
+
+const [analyzing, setAnalyzing] = useState(false)
+const [progress, setProgress] = useState(0)
+const [analysisError, setAnalysisError] = useState('')
 
   const metrics = [
     { name: 'Swing tempo', unit: 'Ratio', icon: Timer },
@@ -44,11 +54,45 @@ function App() {
   ]
 
   function selectFile(selected?: File) {
-    if (selected && selected.type.startsWith('video/')) {
-      setFile(selected)
-    }
+  if (analyzing) return
+
+  if (selected && selected.type.startsWith('video/')) {
+    setFile(selected)
+    setAnalysis(null)
+    setProgress(0)
+    setAnalysisError('')
   }
 
+}
+async function handleAnalyze() {
+  if (!videoRef.current || analyzing) return
+
+  setAnalyzing(true)
+  setProgress(0)
+  setAnalysis(null)
+  setAnalysisError('')
+
+  try {
+    const result = await analyzeVideo(
+      videoRef.current,
+      setProgress
+    )
+
+    setAnalysis(result)
+
+    console.log('Pose analysis:', result)
+
+  } catch (error) {
+    setAnalysisError(
+      error instanceof Error
+        ? error.message
+        : 'Analysis failed.'
+    )
+
+  } finally {
+    setAnalyzing(false)
+  }
+}
   return (
     <div className="app">
 
@@ -163,7 +207,9 @@ function App() {
               <VideoPlayer
                 key={`${file.name}-${file.size}-${file.lastModified}`}
                 file={file}
-              />
+                videoRef={videoRef}
+                analysis={analysis}
+                />
             )}
 
           </section>
@@ -216,12 +262,56 @@ function App() {
               <p>60 FPS or higher is recommended.</p>
             </div>
 
-            <button className="primary-button full" disabled>
-              <Activity size={18} />
-              Analyze swing
-            </button>
+            
+<button
+  className="primary-button full"
+  disabled={!file || analyzing}
+  onClick={handleAnalyze}
+>
+  <Activity size={18} />
 
-            <small>Analysis engine not yet connected</small>
+  {analyzing
+    ? `Analyzing... ${progress}%`
+    : 'Analyze swing'}
+</button>
+
+{analyzing && (
+  <div className="analysis-progress">
+    <div
+      style={{ width: `${progress}%` }}
+    />
+  </div>
+)}
+
+{analysisError && (
+  <div className="video-warning">
+    {analysisError}
+  </div>
+)}
+
+{analysis && (
+  <div className="analysis-summary">
+    <strong>Pose analysis complete</strong>
+
+    <p>
+      {analysis.frames.length} frames processed
+    </p>
+
+    <p>
+      {(analysis.detectionRate * 100).toFixed(1)}%
+      pose detection rate
+    </p>
+
+    <p>
+      Sampling rate: {analysis.sampleRate} FPS
+    </p>
+  </div>
+)}
+
+<small>
+  AI processing runs locally on your device.
+</small>
+
           </section>
 
         </div>
