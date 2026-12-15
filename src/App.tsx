@@ -20,7 +20,7 @@ import { analyzeVideo } from './engine/poseEngine'
 import type { PoseAnalysis } from './types/pose'
 import { buildReport } from './engine/report'
 import type { Handedness } from './engine/posture'
-
+import BiomechanicsCharts from './components/BiomechanicsCharts'
 function App() {
   const fileInput = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
@@ -186,7 +186,19 @@ async function handleAnalyze() {
   }
 }
 
+function seekToTime(time: number) {
 
+  const video = videoRef.current
+
+  if (!video || analyzing) return
+
+  video.pause()
+
+  video.currentTime = Math.max(
+    0,
+    Math.min(video.duration, time)
+  )
+}
   return (
     <div className="app">
 
@@ -441,7 +453,12 @@ async function handleAnalyze() {
             ))}
           </div>
         </section>
-
+{report && (
+  <BiomechanicsCharts
+    report={report}
+    onSeek={seekToTime}
+  />
+)}
         <section className="panel phase-panel">
           <div className="section-heading">
             <h2>Swing sequence</h2>

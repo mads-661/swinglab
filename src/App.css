@@ -497,3 +497,131 @@ footer {
   border-color: #849e43;
   background: #293321;
 }
+
+/* PHASE 5.13 — BIOMECHANICAL GRAPHS */
+
+.charts-panel {
+  margin-top: 24px;
+}
+
+.chart-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.chart-tabs button {
+  background: #141714;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 10px 16px;
+  font-size: 12px;
+}
+
+.chart-tabs button.selected {
+  color: var(--accent);
+  border-color: #849e43;
+  background: #293321;
+}
+
+.chart-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.chart-heading h3 {
+  font-size: 15px;
+}
+
+.chart-container {
+  width: 100%;
+  min-width: 0;
+  cursor: crosshair;
+}
+
+.chart-navigation {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #141714;
+  margin: 16px 0;
+}
+
+.chart-navigation strong {
+  display: block;
+  color: var(--accent);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 20px;
+}
+
+.chart-navigation input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+.chart-readings {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(125px, 1fr));
+  gap: 10px;
+}
+
+.chart-reading {
+  padding: 14px;
+  background: #141714;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.chart-reading small {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.chart-reading strong {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 20px;
+}
+
+.metric-value {
+  font-size: clamp(25px, 3vw, 38px);
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.recharts-default-tooltip {
+  font-size: 12px;
+}
+
+.recharts-legend-item-text {
+  font-size: 11px;
+}
+
+@media (max-width: 700px) {
+
+  .chart-tabs button {
+    flex: 1;
+    padding: 10px;
+  }
+
+  .chart-navigation {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .chart-navigation input {
+    flex-basis: 100%;
+  }
+
+  .chart-reading strong {
+    font-size: 17px;
+  }
+}
